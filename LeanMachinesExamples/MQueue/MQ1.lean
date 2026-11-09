@@ -24,7 +24,7 @@ deriving Repr
 
 instance [instDec: DecidableEq α] (m₁ m₂ : @Message α instDec): Decidable (m₁ = m₂) :=
   by cases m₁ ; cases m₂
-     simp
+     simp only [Message.mk.injEq]
      exact instDecidableAnd
 
 --instance [DecidableEq α]: LT (Message α) where
@@ -65,10 +65,10 @@ def liftMessage [DecidableEq α]:
     Function.Embedding (Message α) (Message0 α) :=
   {
     toFun := Message.toMessage0
-    inj' := by simp [Function.Injective]
+    inj' := by simp only [Function.Injective]
                intros msg₁ msg₂
                rw [@Message0.ext_iff]
-               simp [@Message.timestamp_ax]
+               simp only [Message.timestamp_ax, and_imp, imp_self, implies_true]
   }
 
 def liftMessages [DecidableEq α]
@@ -78,7 +78,8 @@ def liftMessages [DecidableEq α]
 theorem liftMessages_in [DecidableEq α] (ms : Finset (Message α)):
   ∀ msg ∈ ms, (liftMessage msg) ∈ liftMessages ms :=
 by
-  simp [liftMessage, liftMessages]
+  simp only [liftMessages, liftMessage, Function.Embedding.coeFn_mk, Finset.mem_map_mk, imp_self,
+    implies_true]
   -- intros msg Hmsg
   -- exists msg
 
@@ -104,22 +105,23 @@ instance [instDec: DecidableEq α]: Machine MQContext (MQ1 α (instDec:=instDec)
 theorem MQ1.clock_free [DecidableEq α] (mq : MQ1 α ctx):
   Machine.invariant mq → ∀ x, ∀ p, ⟨⟨x, mq.clock⟩, p⟩ ∉ mq.messages :=
 by
-  simp [Machine.invariant]
+  simp only [Machine.invariant, and_imp]
   intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ x p Hin
   have Hinv₂' := Hinv₂ ⟨⟨x, mq.clock⟩, p⟩ Hin
-  simp at Hinv₂' -- contradiction
+  simp only [lt_self_iff_false] at Hinv₂' -- contradiction
 
 instance [instDec: DecidableEq α] : FRefinement (MQ0 α ctx.toBoundedCtx) (MQ1 α ctx) where
   lift := MQ1.lift
   lift_safe mq := by
-    simp [Machine.invariant, liftMessages]
+    simp only [Machine.invariant, MQ1.lift, liftMessages, Finset.card_map, Finset.mem_map,
+      forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, EmbeddingLike.apply_eq_iff_eq]
     intros Hinv₁ Hinv₂ Hinv₃ Hinv₄
     constructor
     · exact Hinv₁
     constructor
     · intros msg Hmsg ; exact Hinv₂ msg Hmsg
     · intros msg₁ Hmsg₁ msg₂ Hmsg₂ Hts
-      simp [liftMessage] at Hts
+      simp only [liftMessage, Function.Embedding.coeFn_mk] at Hts
       -- we could directly use the timestamp axiom
       -- but the less we rely on an axiom, the better
       -- exact (Message.timestamp_ax msg₁ msg₂).mpr Hts
@@ -139,7 +141,8 @@ by
 
 def unliftMessage [DecidableEq α]: Message0 α ↪ Message α :=
   { toFun := injectPrio
-    inj' := by simp [Function.Injective, injectPrio]
+    inj' := by simp only [Function.Injective, injectPrio, Message.mk.injEq, and_true, imp_self,
+      implies_true]
   }
 
 def unliftMessages [DecidableEq α] (msg0s : Finset (Message0 α)) : Finset (Message α) :=
@@ -153,7 +156,7 @@ by
   rw [@Finset.Subset.antisymm_iff]
   constructor
   case left =>
-    simp [unliftMessages]
+    simp only [unliftMessages]
     rw [@Finset.subset_sdiff]
     constructor
     case left =>
@@ -163,14 +166,14 @@ by
       refine (Finset.disjoint_map unliftMessage).mpr ?_
       exact Finset.sdiff_disjoint
   case right =>
-    simp [unliftMessages]
+    simp only [unliftMessages, sdiff_le_iff, Finset.sup_eq_union']
     refine Finset.subset_iff.mpr ?_
     intros msg Hmsg
     rw [Finset.sdiff_eq_self_of_disjoint Hdisj]
     by_cases ms1 = ∅
     case pos Hpos =>
       rw [Hpos] at Hmsg
-      simp at Hmsg
+      simp only [Finset.map_empty, Finset.notMem_empty] at Hmsg
     case neg Hneg =>
       simp only [Finset.mem_map] at Hmsg
       obtain ⟨msg',  ⟨Hmsg₁',Hmsg₂'⟩⟩ := Hmsg
@@ -184,13 +187,13 @@ theorem unliftMessages_in [DecidableEq α] (msg0s : Finset (Message0 α)):
   ∀ msg0 ∈ msg0s, unliftMessage msg0 ∈ unliftMessages msg0s :=
 by
   intros msg0 Hmsg0
-  simp [unliftMessage, unliftMessages]
+  simp only [unliftMessages, unliftMessage, Finset.mem_map']
   assumption
 
 theorem liftMessage_roundTrip [DecidableEq α] (ms : Finset (Message0 α)):
   liftMessages (unliftMessages ms) = ms :=
 by
-  simp [liftMessages, unliftMessages]
+  simp only [liftMessages, unliftMessages]
   refine Finset.ext_iff.mpr ?_
   intro msg
   constructor
@@ -212,53 +215,53 @@ theorem unliftMessage_roundTrip [DecidableEq α] (ms : Finset (Message α)) (msg
   → msg ∈ unliftMessages (liftMessages ms) :=
 by
   intros Hmsg
-  simp [liftMessages, unliftMessages]
+  simp only [unliftMessages, liftMessages, Finset.mem_map, exists_exists_and_eq_and]
   exists msg
-  simp [Hmsg]
-  simp [liftMessage, unliftMessage]
+  simp only [Hmsg, true_and]
+  simp only [unliftMessage, liftMessage, Function.Embedding.coeFn_mk]
   exact injectPrio_abs msg
 
 theorem unlift_roundTrip_in [DecidableEq α] (ms : Finset (Message α)) (msg0 : Message0 α):
     unliftMessage msg0 ∈ ms → msg0 ∈ liftMessages ms :=
 by
   intro Hmsg0
-  simp [unliftMessage, injectPrio] at Hmsg0
-  simp [liftMessages, liftMessage]
+  simp only [unliftMessage] at Hmsg0
+  simp only [liftMessages, liftMessage, Finset.mem_map, Function.Embedding.coeFn_mk]
   exists (unliftMessage msg0)
 
 def newMessages [DecidableEq α] (mq0 mq0' : MQ0 α ctx) :=
   mq0'.messages \ mq0.messages
 
-def newMessages_Sub [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
+theorem newMessages_Sub [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
   (newMessages mq0 mq0') ⊆ mq0'.messages :=
 by
-  simp [newMessages]
+  simp only [newMessages, sdiff_le_iff, Finset.sup_eq_union', Finset.subset_union_right]
 
-def newMessages_Disjoint [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
+theorem newMessages_Disjoint [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
   Disjoint (newMessages mq0 mq0') mq0.messages :=
 by
-  simp [newMessages]
+  simp only [newMessages]
   exact Finset.sdiff_disjoint
 
 def delMessages [DecidableEq α] (mq0 mq0' : MQ0 α ctx) :=
   mq0.messages \ mq0'.messages
 
-def delMessages_Sub [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
+theorem delMessages_Sub [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
   (delMessages mq0 mq0') ⊆ mq0.messages :=
 by
-  simp [delMessages]
+  simp only [delMessages, sdiff_le_iff, Finset.sup_eq_union', Finset.subset_union_right]
 
-def delMessages_Disjoint [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
+theorem delMessages_Disjoint [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
   Disjoint (delMessages mq0 mq0') mq0'.messages :=
 by
-  simp [delMessages]
+  simp only [delMessages]
   exact Finset.sdiff_disjoint
 
 theorem newDelMessages_Disjoint [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
   Disjoint (newMessages mq0 mq0')
            (delMessages mq0 mq0') :=
 by
-  simp  [newMessages, delMessages]
+  simp only [newMessages, delMessages]
   exact disjoint_sdiff_sdiff
 
 theorem newDelMessages_Disjoint' [DecidableEq α] (mq0 mq0' : MQ0 α ctx):
@@ -271,11 +274,11 @@ by
     exact liftMessages_in (unliftMessages (newMessages mq0 mq0')) msg₁ Hmsg₁
   have Hmsg₂': liftMessage msg₂ ∈ liftMessages (unliftMessages (delMessages mq0 mq0')) := by
     exact liftMessages_in (unliftMessages (delMessages mq0 mq0')) msg₂ Hmsg₂
-  simp [liftMessage_roundTrip] at Hmsg₁' Hmsg₂'
-  simp [newMessages] at Hmsg₁'
-  simp [delMessages] at Hmsg₂'
+  simp only [liftMessage_roundTrip] at Hmsg₁' Hmsg₂'
+  simp only [newMessages, Finset.mem_sdiff] at Hmsg₁'
+  simp only [delMessages, Finset.mem_sdiff] at Hmsg₂'
   intro Hcontra
-  simp [Hcontra] at Hmsg₁' Hmsg₂'
+  simp only [Hcontra] at Hmsg₁' Hmsg₂'
   obtain ⟨Hmsg₁', Hmsg₁''⟩ := Hmsg₁'
   obtain ⟨Hmsg₂', Hmsg₂''⟩ := Hmsg₂'
   contradiction
@@ -291,8 +294,8 @@ theorem updateMessages_prop₁ [DecidableEq α] (mq1 : MQ1 α ctx) (mq0' : MQ0 �
 by
   intros msg0 Hmsg0₁ Hmsg0₂
   have Hnew: msg0 ∈ (newMessages mq1.lift mq0') := by
-    simp [newMessages, Hmsg0₁]
-    simp at Hmsg0₂
+    simp only [newMessages, MQ1.lift, Finset.mem_sdiff, Hmsg0₁, true_and]
+    simp only [MQ1.lift] at Hmsg0₂
     exact Hmsg0₂
   unfold updateMessages
   rw [@Finset.mem_union]
@@ -309,7 +312,8 @@ by
   have H: unliftMessage msg0 ∈  mq1.messages \ unliftMessages (delMessages mq1.lift mq0') := by
     have Hdel : msg0 ∉ delMessages mq1.lift mq0' := by
       unfold delMessages
-      simp [Hmsg0₁, Hmsg0₂]
+      simp only [MQ1.lift, Finset.mem_sdiff, Hmsg0₁, not_true_eq_false, and_false,
+        not_false_eq_true]
     have Hmsg0₂' : unliftMessage msg0 ∈ mq1.messages := by
       exact (Finset.mem_map' liftMessage).mp Hmsg0₂
     have Hdel' : unliftMessage msg0 ∉ unliftMessages (delMessages mq1.lift mq0') := by
@@ -354,7 +358,10 @@ theorem lift_updateₗ [DecidableEq α] (mq1 : MQ1 α ctx) (mq0' : MQ0 α ctx.to
 by
   refine Finset.subset_iff.mpr ?_
   intro msg0
-  simp [updateMessages, delMessages, newMessages, liftMessages, unliftMessages, liftMessage, unliftMessage]
+  simp only [liftMessages, liftMessage, updateMessages, unliftMessages, unliftMessage, delMessages,
+    MQ1.lift, newMessages, Finset.mem_map, Finset.mem_union, Finset.mem_sdiff,
+    Function.Embedding.coeFn_mk, ↓existsAndEq, and_true, not_exists, not_and, and_imp,
+    forall_exists_index]
   intros msg Hmsg Hlift
   cases Hmsg
   case inl Hmsg =>
@@ -379,7 +386,7 @@ by
     have Hex : msg0' = msg0 := by
       -- we use the payload abstraction axiom
       exact (Message0.timestamp_ax msg0' msg0).mpr H₃
-    simp [←Hex, H₁]
+    simp only [← Hex, H₁]
 
 theorem lift_update [DecidableEq α] (mq1 : MQ1 α ctx) (mq0' : MQ0 α ctx.toBoundedCtx):
  liftMessages (updateMessages mq1 mq0') = mq0'.messages :=
@@ -397,28 +404,34 @@ instance [instDec: DecidableEq α] : SRefinement (MQ0 α ctx.toBoundedCtx) (MQ1 
   unlift := MQ1.unlift
   lift_unlift := by
     intros mq1 mq0'
-    simp [FRefinement.lift]
+    simp only [FRefinement.lift, MQ1.lift]
     intros Hinv Hainv'
     apply MQ0.ext
     case clock =>
-      simp [MQ1.unlift]
+      simp only [MQ1.unlift]
     case messages =>
-      simp [MQ1.unlift]
+      simp only [MQ1.unlift]
       exact lift_update mq1 mq0'
 
   lu_default := by
-    simp [FRefinement.lift, MQ1.unlift, default]
+    simp only [FRefinement.lift, MQ1.lift, MQ1.unlift, default]
     intros am' Ham'
-    simp [updateMessages, newMessages]
+    simp only [updateMessages, MQ1.lift, Finset.empty_sdiff, newMessages, Finset.empty_union]
     rw [@liftMessage_roundTrip]
-    simp [liftMessages]
+    simp only [liftMessages, Finset.map_empty, Finset.sdiff_empty]
 
 def MQ1.Init [instDec: DecidableEq α] : InitREvent (MQ0 α ctx.toBoundedCtx) (MQ1 α ctx) Unit Unit :=
   newInitREvent'' MQ0.Init.toInitEvent {
     init _ := { messages := ∅, clock := 0}
-    safety _ := by simp [Machine.invariant]
-    strengthening _ := by simp [Machine.invariant, MQ0.Init]
-    simulation _ := by simp [Machine.invariant, Refinement.refine, MQ0.Init, FRefinement.lift, liftMessages]
+    safety _ := by simp only [Machine.invariant, Finset.card_empty, Nat.zero_le,
+      Finset.notMem_empty, IsEmpty.forall_iff, implies_true, and_self]
+    strengthening _ := by simp only [InitREvent.toInitEvent, MQ0.Init, newInitREvent'',
+      newInitREvent, InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+      InitEventSpec.to_InitEvent]
+    simulation _ := by simp only [Refinement.refine, MQ0.Init, newInitREvent'', newInitREvent,
+      InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+      InitEventSpec.to_InitEvent, InitREvent.toInitEvent, FRefinement.lift, lift, liftMessages,
+      Finset.map_empty]
   }
 
 def MQ1.Enqueue [DecidableEq α] : OrdinaryREvent (MQ0 α ctx.toBoundedCtx) (MQ1 α ctx) (α × Prio) Unit α Unit :=
@@ -468,14 +481,20 @@ def MQ1.Enqueue [DecidableEq α] : OrdinaryREvent (MQ0 α ctx.toBoundedCtx) (MQ1
 
 
     strengthening := fun mq (x, px) => by
-      simp [Machine.invariant, FRefinement.lift, MQ0.Enqueue, liftMessages]
+      simp only [Machine.invariant, OrdinaryREvent.toOrdinaryEvent, MQ0.Enqueue, newFREvent',
+        newFREvent, newREvent, FREventSpec'.toFREventSpec, EventSpec'.toEventSpec,
+        FREventSpec.toREventSpec, EventSpec.to_Event, Finset.union_singleton, FRefinement.lift,
+        lift, liftMessages, Finset.card_map, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd₁ Hgrd₂ Hgrd₃
       exact Hgrd₁
 
     simulation := fun mq (x, px) => by
-      simp [Machine.invariant, FRefinement.lift, MQ0.Enqueue]
+      simp only [Machine.invariant, FRefinement.lift, lift, MQ0.Enqueue, newFREvent', newFREvent,
+        newREvent, FREventSpec'.toFREventSpec, EventSpec'.toEventSpec, FREventSpec.toREventSpec,
+        EventSpec.to_Event, OrdinaryREvent.toOrdinaryEvent, Finset.union_singleton, MQ0.mk.injEq,
+        true_and, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd₁ Hgrd₂ Hgrd₃
-      simp [liftMessages, liftMessage, Finset.map_union]
+      simp only [liftMessages, liftMessage, Finset.map_insert, Function.Embedding.coeFn_mk]
 
   }
 
@@ -485,11 +504,12 @@ def MQ1.priorities [DecidableEq α] (mq : MQ1 α ctx) : Finset Prio :=
 theorem MQ1_prios_in [DecidableEq α] (mq : MQ1 α ctx):
   ∀ msg ∈ mq.messages, msg.prio ∈ mq.priorities :=
 by
-  simp [MQ1.priorities]
+  simp only [MQ1.priorities]
   induction mq.messages using Finset.induction_on
-  case empty => simp
+  case empty => simp only [Finset.notMem_empty, Finset.fold_empty, imp_self, implies_true]
   case insert msg messages Hmsg Hind =>
-    simp
+    simp only [Finset.mem_insert, Finset.fold_insert_idem, Finset.singleton_union, forall_eq_or_imp,
+      true_or, true_and]
     intros msg' Hmsg'
     right
     exact Hind msg' Hmsg'
@@ -501,13 +521,13 @@ theorem MQ1.maxPrio_zero [DecidableEq α] (mq : MQ1 α ctx):
   mq.priorities = ∅ → mq.maxPrio = 0 :=
 by
   intro Hp
-  simp [MQ1.maxPrio]
-  simp [Hp]
+  simp only [maxPrio, id_eq]
+  simp only [Hp, Finset.fold_empty]
 
 theorem MQ1.maxPrio_max [DecidableEq α] (mq : MQ1 α ctx) :
   ∀ msg ∈ mq.messages, msg.prio ≤ mq.maxPrio :=
 by
-  simp [MQ1.maxPrio]
+  simp only [maxPrio, id_eq]
   intro msg Hmsg
   rw [@Finset.le_fold_max]
   right
@@ -520,9 +540,10 @@ theorem MQ1.maxPrio_in [DecidableEq α] (mq : MQ1 α ctx):
   Finset.Nonempty mq.priorities
   → mq.maxPrio ∈ mq.priorities :=
 by
-  simp [maxPrio]
+  simp only [maxPrio, id_eq]
   induction mq.priorities using Finset.induction
-  case empty => simp
+  case empty => simp only [Finset.not_nonempty_empty, Finset.fold_empty, Finset.notMem_empty,
+    imp_self]
   case insert p ps Hp Hind =>
     rw [@Finset.mem_insert]
     intro Hne
@@ -531,32 +552,35 @@ by
       have Hind' := Hind Hne'
       by_cases p ≤ Finset.fold max 0 (fun x => x) ps
       case pos Hp =>
-        simp [Hp]
+        simp only [Finset.fold_insert_idem, Hp, sup_of_le_right]
         right
         exact Hind Hne'
       case neg Hp =>
-        simp [Hp]
+        simp only [Finset.fold_insert_idem, sup_eq_left]
         left
         exact le_of_not_ge Hp
 
     case neg He =>
-      simp [*] at *
-      simp [He]
-      apply Prio_lift_le
-      exact StrictMono.minimal_preimage_bot (fun ⦃a b⦄ a => a) rfl p.prio
+      simp only [Finset.fold_insert_idem, sup_eq_left]
+      simp only [Finset.not_nonempty_iff_eq_empty] at *
+      simp only [He, Finset.fold_empty,Finset.notMem_empty,or_false]
+      exact left_eq_inf.mp rfl
+
 
 theorem MQ1.msgEx [DecidableEq α] (mq : MQ1 α ctx):
   ∀ prio ∈ mq.priorities, ∃ msg ∈ mq.messages, msg.prio = prio :=
 by
   unfold MQ1.priorities
   induction mq.messages using Finset.induction
-  case empty => simp
+  case empty => simp only [Finset.fold_empty, Finset.notMem_empty, false_and, exists_false,
+    imp_self, implies_true]
   case insert msg messages Hmsg Hind =>
-    simp
+    simp only [Finset.fold_insert_idem, Finset.singleton_union, Finset.mem_insert, exists_eq_or_imp,
+      forall_eq_or_imp, true_or, true_and]
     intro msg' Hmsg'
     exact Or.symm (Or.intro_left (msg.prio = msg') (Hind msg' Hmsg'))
 
-def MQ1.Nonempty  [DecidableEq α] (mq : MQ1 α ctx):
+theorem MQ1.Nonempty  [DecidableEq α] (mq : MQ1 α ctx):
   Finset.Nonempty mq.messages
   → Finset.Nonempty mq.priorities :=
 by
@@ -568,11 +592,11 @@ by
     obtain ⟨msg, Hmsg⟩ := Hex
     have Hprio : msg.prio ∈ mq.priorities := by
       exact MQ1_prios_in mq msg Hmsg
-    simp [Hpos] at Hprio
+    simp only [Hpos, Finset.notMem_empty] at Hprio
   case neg Hneg =>
     exact Finset.nonempty_iff_ne_empty.mpr Hneg
 
-def MQ1.maxElemEx [DecidableEq α] (mq : MQ1 α ctx):
+theorem MQ1.maxElemEx [DecidableEq α] (mq : MQ1 α ctx):
   Finset.Nonempty mq.messages
   → ∃ msg ∈ mq.messages, msg.prio = mq.maxPrio :=
 by
@@ -581,13 +605,13 @@ by
   refine maxPrio_in mq ?_
   exact Nonempty mq Hne
 
-def Finset_map_sdiff [DecidableEq α] [DecidableEq β] (s t : Finset α) (f : α ↪ β):
+theorem Finset_map_sdiff [DecidableEq α] [DecidableEq β] (s t : Finset α) (f : α ↪ β):
   Finset.map f (s \ t) = (Finset.map f s) \ (Finset.map f t) :=
 by
   induction s using Finset.induction
-  case empty => simp
+  case empty => simp only [Finset.empty_sdiff, Finset.map_empty]
   case insert x xs Hx Hind =>
-    simp [Hx]
+    simp only [Finset.map_insert]
     by_cases f x ∈ Finset.map f xs
     case pos Hfx =>
       have Hx' : x ∈ xs := by exact (Finset.mem_map' f).mp Hfx
@@ -596,17 +620,16 @@ by
       by_cases x ∈ t
       case pos Hxx =>
         rw [Finset.insert_sdiff_of_mem xs Hxx]
-        simp [Hind]
+        simp only [Hind]
         have Hfx' : f x ∈ Finset.map f t := by
           exact (Finset.mem_map' f).mpr Hxx
         exact Eq.symm (Finset.insert_sdiff_of_mem (Finset.map f xs) Hfx')
       case neg Hxx =>
         rw [Finset.insert_sdiff_of_notMem xs Hxx]
         rw [@Finset.map_insert]
-        simp [Hind]
+        simp only [Hind]
         have Hfx' : f x ∉ Finset.map f t := by
-          rw [@Finset.mem_map']
-          assumption
+          rwa [@Finset.mem_map']
         exact Eq.symm (Finset.insert_sdiff_of_notMem (Finset.map f xs) Hfx')
 
 def MQ1.Dequeue [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (MQ1 α ctx) Unit (α × Prio) Unit α :=
@@ -620,18 +643,19 @@ def MQ1.Dequeue [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
                                      ∧ ∀ msg' ∈ mq.messages, msg' ≠ msg → msg'.prio ≤ msg.prio
 
     safety mq _ := by
-      simp [Machine.invariant]
+      simp only [Machine.invariant, ne_eq, forall_exists_index, and_imp, Prod.forall]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd y py mq' msg Hmsg Hy Hpy Hmq' Hprio
       have Hsub: mq'.messages ⊆ mq.messages := by
-        simp [Hmq']
+        simp only [Hmq', sdiff_le_iff, Finset.sup_eq_union', Finset.singleton_union,
+          Finset.subset_insert]
       constructor
-      · simp [Hmq']
+      · simp only [Hmq']
         have Hcard : (mq.messages \ {msg}).card ≤ mq.messages.card := by
           exact Finset_card_sdiff_le mq.messages {msg}
         exact Nat.le_trans Hcard Hinv₁
       constructor
       · intro msg' Hmsg'
-        simp [Hmq']
+        simp only [Hmq']
         have Hmsg'' : msg' ∈ mq.messages := by
           exact Hsub Hmsg'
         exact Hinv₂ msg' (Hsub Hmsg')
@@ -642,7 +666,7 @@ def MQ1.Dequeue [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
         exact Hinv₄ msg (Hsub Hmsg)
 
     feasibility mq x := by
-      simp [Machine.invariant]
+      simp only [Machine.invariant, ne_eq, ↓existsAndEq, true_and, Prod.exists, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd
       have Hne : mq.messages.Nonempty := by exact Finset.nonempty_iff_ne_empty.mpr Hgrd
       obtain ⟨msg, ⟨Hmsg, Hprio⟩⟩ := MQ1.maxElemEx mq Hne
@@ -654,15 +678,24 @@ def MQ1.Dequeue [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
 
 
     strengthening mq _ := by
-      simp [Machine.invariant, Refinement.refine, MQ0.Dequeue, FRefinement.lift, liftMessages]
+      simp only [Machine.invariant, ne_eq, Refinement.refine, FRefinement.lift, lift, liftMessages,
+        OrdinaryRNDEvent.toOrdinaryNDEvent, MQ0.Dequeue, newRNDEvent,
+        ConvergentEvent.toOrdinaryEvent, OrdinaryEvent.toOrdinaryNDEvent, _Event.to_NDEvent,
+        NDEventSpec.to_NDEvent, and_true, id_eq, forall_eq, Finset.map_eq_empty, imp_self,
+        implies_true]
 
     simulation mq _ := by
-      simp [Machine.invariant, Refinement.refine, MQ0.Dequeue, FRefinement.lift]
+      simp only [Machine.invariant, ne_eq, Refinement.refine, FRefinement.lift, lift,
+        OrdinaryRNDEvent.toOrdinaryNDEvent, MQ0.Dequeue, newRNDEvent,
+        ConvergentEvent.toOrdinaryEvent, OrdinaryEvent.toOrdinaryNDEvent, _Event.to_NDEvent,
+        NDEventSpec.to_NDEvent, and_true, id_eq, exists_eq_right, MQ0.mk.injEq, forall_eq,
+        forall_exists_index, and_imp, Prod.forall]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd y py mq' msg Hmsg Hy Hpy Hmq' Hprio
-      simp [Hmq', liftMessages, liftMessage]
+      simp only [liftMessages, liftMessage, Finset.mem_map, Function.Embedding.coeFn_mk, Hmq',
+        true_and, exists_exists_and_eq_and]
       exists msg
-      simp [Hmsg, Hy]
-      simp [Finset_map_sdiff]
+      simp only [Hmsg, Hy, true_and]
+      simp only [Finset_map_sdiff, Finset.map_singleton, Function.Embedding.coeFn_mk]
 
   }
 
@@ -675,19 +708,19 @@ by
   intro Hps
   have Hmax : mq.maxPrio = 0 := by
     apply maxPrio_zero ; assumption
-  simp [MQ1.minPrio]
-  simp [Hmax, Hps]
+  simp only [minPrio, id_eq]
+  simp only [Hmax, Hps, Finset.fold_empty]
 
 theorem minPrio_le_max_aux (ps : Finset Prio) (df : Prio):
   ps.fold min df id ≤ df :=
 by
   induction ps using Finset.induction
-  case empty => simp
+  case empty => simp only [id_eq, Finset.fold_empty, Std.le_refl]
   case insert p ps Hp Hind =>
-    simp
+    simp only [id_eq, Finset.fold_insert_idem, min_le_iff]
     by_cases p ≤ df
     case pos Hpos =>
-      simp [Hpos]
+      simp only [Hpos, true_or]
     case neg Hneg =>
       right
       exact Hind
@@ -701,13 +734,15 @@ theorem minPrio_le_aux (ps : Finset Prio) (df : Prio):
   ∀ p ∈ ps, ps.fold min df id ≤ p :=
 by
   induction ps using Finset.induction
-  case empty => simp
+  case empty => simp only [Finset.notMem_empty, id_eq, Finset.fold_empty, IsEmpty.forall_iff,
+    implies_true]
   case insert q ps Hq Hind =>
-    simp
+    simp only [Finset.mem_insert, id_eq, Finset.fold_insert_idem, min_le_iff, forall_eq_or_imp,
+      Std.le_refl, true_or, true_and]
     intros p Hp
     by_cases q ≤ p
     case pos Hpos =>
-      simp [Hpos]
+      simp only [Hpos, true_or]
     case neg Hneg =>
       right
       exact Hind p Hp
@@ -721,48 +756,29 @@ theorem minPrio_in_aux (ps : Finset Prio) (df : Prio):
   ps.fold min df id ∈ ps ∪ {df} :=
 by
   induction ps using Finset.induction
-  case empty => simp
+  case empty => simp only [Finset.empty_union, id_eq, Finset.fold_empty, Finset.mem_singleton]
   case insert q ps Hq Hind =>
-    simp
-    simp at Hind
+    simp only [Finset.insert_union]
+    simp only [id_eq, Finset.fold_insert_idem, Finset.mem_insert, inf_eq_left]
+
+    simp only [Finset.union_singleton, id_eq, Finset.mem_insert] at Hind
     cases Hind
     case inl Hind =>
       by_cases q ≤ Finset.fold min df (fun x => x) ps
-      case pos Hq =>
+      case pos Hpos =>
         left
-        exact Hq
-      case neg Hq =>
+        exact Hpos
+      case neg Hneg =>
         right
         have Hmin : q ⊓ Finset.fold min df (fun x => x) ps = Finset.fold min df (fun x => x) ps := by
-          simp [Hq]
-          exact le_of_not_ge Hq
-        simp [Hmin]
+          simp only [inf_eq_right]
+          exact le_of_not_ge Hneg
+        simp only [Finset.union_singleton, Hmin, Finset.mem_insert]
         left
         exact Hind
     case inr Hind =>
-      have h := minPrio_le_max_aux ps df
+      grind only [= min_def, = Finset.mem_union]
 
-      by_cases q ≤ df
-      case pos Hpos =>
-
-
-        sorry
-      sorry
-
-      -- by_cases q ≤ df
-      -- case pos Hpos =>
-      --   simp [Hpos]
-      -- case neg Hneg =>
-      --   by_cases df ≤ q
-      --   case pos Hpos =>
-      --     simp [Hpos]
-      --   case neg Hneg' =>
-      --     have Htot := le_total q df
-      --     cases Htot
-      --     case inl Htot =>
-      --       simp [Htot]
-      --     case inr Htot =>
-      --       simp [Htot]
 
 theorem MQ1.minPrio_in [DecidableEq α] (mq : MQ1 α ctx):
   mq.minPrio ∈ mq.priorities ∪ {mq.maxPrio} :=
@@ -774,7 +790,7 @@ theorem minPrio_in_aux' (ps : Finset Prio) (df : Prio):
 by
   have Haux := minPrio_in_aux ps df
   intros Hne p Hp₁ Hp₂
-  simp at Haux
+  simp only [Finset.union_singleton, id_eq, Finset.mem_insert] at Haux
   cases Haux
   case inl Haux =>
     simp only [id_eq, Haux]
@@ -782,9 +798,9 @@ by
     simp only [id_eq, Haux] at Hdf
     have Heq: p = df := by
       apply le_antisymm <;> assumption
-    simp [←Heq, Hp₁]
+    simp only [← Heq, Hp₁]
   case inr Haux =>
-    simp [Haux]
+    simp only [id_eq, Haux]
 
 theorem MQ1.minPrio_in' [DecidableEq α] (mq : MQ1 α ctx):
   mq.priorities ≠ ∅
@@ -792,7 +808,7 @@ theorem MQ1.minPrio_in' [DecidableEq α] (mq : MQ1 α ctx):
 by
   intro Hne
   have Hcut : mq.minPrio ∈ mq.priorities ∪ {mq.maxPrio} := by exact minPrio_in mq
-  simp at Hcut
+  simp only [Finset.union_singleton, Finset.mem_insert] at Hcut
   cases Hcut
   case inr Hin => exact Hin
   case inl Heq =>
@@ -806,9 +822,9 @@ theorem MQ1.minPrio_empty [DecidableEq α] (mq : MQ1 α ctx):
 by
   intro Hne
   have Hcut : mq.minPrio ∈ mq.priorities ∪ {mq.maxPrio} := by exact minPrio_in mq
-  simp at Hcut
+  simp only [Finset.union_singleton, Finset.mem_insert] at Hcut
   cases Hcut
-  case inr Hin => simp [Hne] at Hin
+  case inr Hin => simp only [Hne, Finset.notMem_empty] at Hin
   case inl Heq => exact Heq
 
 theorem MQ1.minPrio_min [DecidableEq α] (mq : MQ1 α ctx) :
@@ -831,16 +847,16 @@ def MQ1.Discard [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
                      ∧ y = ms)
 
     safety := fun mq _ => by
-      simp [Machine.invariant]
+      simp only [Machine.invariant, ne_eq, ↓existsAndEq, and_true, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd ms mq' Hclk Hms₁ Hms₂ Hmq' Hprio
-      simp [Hmq'] at Hprio
-      simp [Hmq']
+      simp only [Hmq', Finset.mem_sdiff, and_imp] at Hprio
+      simp only [Hmq', Finset.mem_sdiff, and_imp]
       constructor
       · rw [Finset.card_sdiff]
         simp only [Nat.sub_le_iff_le_add]
         exact Nat.le_add_right_of_le Hinv₁
       constructor
-      · simp [Hclk]
+      · simp only [Hclk]
         intros msg Hmsg₁ Hmsg₂
         exact Hinv₂ msg Hmsg₁
       constructor
@@ -850,7 +866,7 @@ def MQ1.Discard [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
         exact Hinv₄ msg Hmsg
 
     feasibility := fun mq _ => by
-      simp [Machine.invariant]
+      simp only [Machine.invariant, ne_eq, ↓existsAndEq, and_true, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd
       have Hne : mq.priorities ≠ ∅ := by
         refine Finset.nonempty_iff_ne_empty.mp ?_
@@ -862,11 +878,11 @@ def MQ1.Discard [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
       obtain ⟨msg, Hmsg⟩ := Hex
       exists {msg}
       exists {mq with messages := mq.messages \ {msg}}
-      simp
+      simp only [Finset.singleton_subset_iff, Finset.singleton_ne_empty, not_false_eq_true,
+        Finset.mem_singleton, Finset.mem_sdiff, and_imp, forall_eq, true_and]
       obtain ⟨Hmsg₁, Hmsg₁'⟩ := Hmsg
-      simp [Hmsg₁]
-      intros msg₂ Hmsg₂
-      intros Hneq
+      simp only [Hmsg₁, true_and]
+      intros msg₂ Hmsg₂ Hneq
       rw [Hmsg₁']
       exact minPrio_min mq msg₂ Hmsg₂
 
@@ -874,13 +890,16 @@ def MQ1.Discard [DecidableEq α] : OrdinaryRNDEvent (MQ0 α ctx.toBoundedCtx) (M
       simp [Machine.invariant, Refinement.refine, MQ0.Discard, FRefinement.lift, liftMessages]
 
     simulation := fun mq _ => by
-      simp [Machine.invariant, Refinement.refine, MQ0.Discard, FRefinement.lift, liftMessages]
+      simp only [Machine.invariant, ne_eq, ↓existsAndEq, and_true, Refinement.refine,
+        FRefinement.lift, lift, liftMessages, OrdinaryRNDEvent.toOrdinaryNDEvent, MQ0.Discard,
+        newRNDEvent, NDEventSpec.to_NDEvent, id_eq, Finset.map_eq_empty, exists_eq_right, forall_eq,
+        Finset.map_subset_map, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd ms m Hclk Hms₁ Hms₂ Hmq' Hprio
       constructor
       · exact Hclk
       · apply And.intro Hms₁
         apply And.intro Hms₂
-        simp[Hms₁, Hms₂, Hmq']
+        simp only [Hmq']
         exact Finset_map_sdiff mq.messages ms liftMessage
 
 
@@ -892,22 +911,22 @@ def shiftPrio  [DecidableEq α] (n : Nat) (msg : Message α) : Message α :=
 def shiftPrio' [DecidableEq α] (n : Nat) : Message α ↪ Message α := {
   toFun := shiftPrio n
   inj' := fun m₁ m₂ Heq => by
-    simp [shiftPrio] at Heq
+    simp only [shiftPrio, Message.mk.injEq] at Heq
     obtain ⟨Heq₁, Heq₂⟩ := Heq
     cases m₁
     case _ x₁ p₁ =>
     cases m₂
     case _ x₂ p₂ =>
-      simp at *
+      simp only [Message.mk.injEq] at *
       cases p₁
       case mk p₁ =>
       cases p₂
       case mk p₂ =>
-        simp
+        simp only [Prio.mk.injEq]
         have Heq₂' : Prio.mk p₁ = Prio.mk p₂ := by
           exact Prio_Add_cancel_left { prio := p₁ } { prio := p₂ } { prio := n } Heq₂
-        simp at Heq₂'
-        simp [Heq₁, Heq₂']
+        simp only [Prio.mk.injEq] at Heq₂'
+        simp only [Heq₁, Heq₂', and_self]
 }
 
 def MQ1.ShiftPrio [DecidableEq α] : OrdinaryRDetEvent (MQ0 α ctx.toBoundedCtx) (MQ1 α ctx) Nat Unit :=
@@ -918,7 +937,8 @@ def MQ1.ShiftPrio [DecidableEq α] : OrdinaryRDetEvent (MQ0 α ctx.toBoundedCtx)
       ((), mq')
 
     safety mq n := by
-      simp [Machine.invariant, shiftPrio', shiftPrio]
+      simp only [Machine.invariant, shiftPrio', Finset.card_map, Finset.mem_map,
+        forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, EmbeddingLike.apply_eq_iff_eq]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd
       constructor
       · exact Hinv₁
@@ -959,15 +979,15 @@ def MQ1.ShiftPrio [DecidableEq α] : OrdinaryRDetEvent (MQ0 α ctx.toBoundedCtx)
               ctx.maxPrio H₃ Hgrd
 
     simulation mq n := by
-      simp [Machine.invariant, FRefinement.lift]
+      simp only [Machine.invariant, FRefinement.lift, lift, MQ0.mk.injEq, true_and, and_imp]
       intros Hinv₁ Hinv₂ Hinv₃ Hinv₄ Hgrd
-      simp [liftMessages]
+      simp only [liftMessages, Finset.map_inj]
       refine Finset.ext_iff.mpr ?_
       intro msg
       constructor
       case mp =>
         intro Hmsg
-        simp [shiftPrio']
+        simp only [shiftPrio', Finset.mem_map]
         exists { msg with prio := msg.prio + (Prio.mk n)}
         constructor
         case left =>
@@ -976,7 +996,7 @@ def MQ1.ShiftPrio [DecidableEq α] : OrdinaryRDetEvent (MQ0 α ctx.toBoundedCtx)
               (Message.timestamp_ax
                     { toMessage0 := msg.toMessage0, prio := msg.prio + { prio := n } } msg).mpr
                 rfl
-          simp [Heq]
+          simp only [Heq]
           exact Hmsg
         case right =>
           exact
@@ -991,8 +1011,12 @@ def MQ1.ShiftPrio [DecidableEq α] : OrdinaryRDetEvent (MQ0 α ctx.toBoundedCtx)
         have Heq': msg'.timestamp = msg.timestamp := by
           rw [←Heq]
           cases msg'
-          case mk
-          sorry
+          case mk msg prio =>
+            simp only
+            unfold shiftPrio
+            cbv
+
+
         have Heq'': msg' = msg := by
           exact (Message.timestamp_ax msg' msg).mpr Heq'
         rw [←Heq'']
