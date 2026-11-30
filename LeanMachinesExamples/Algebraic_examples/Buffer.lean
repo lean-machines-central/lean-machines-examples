@@ -30,7 +30,9 @@ def ContextExample : MQContext :=
 
 
 def MachineExample : MQN ContextExample :=
-  (MQueue.MQ3.Init.init (M := MQueue.MQ3 Nat ContextExample) () (by simp[MQ3.Init])).2
+  (MQueue.MQ3.Init.init (M := MQueue.MQ3 Nat ContextExample) () (by simp only [MQ3.Init,
+    newInitREvent'', newInitREvent, InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec,
+    InitEventSpec''.toInitEventSpec, InitEventSpec.to_InitEvent])).2
 
 instance [DecidableEq α] [Repr α] : Repr (Message α) where
   reprPrec m _ :=
@@ -48,7 +50,11 @@ instance [DecidableEq α] [Repr α]: Repr (MQ3 α ctx) where
 
 #eval! (MQueue.MQ3.Enqueue.action MachineExample ⟨2,1⟩
   (by
-    simp[MQ3.Enqueue,enqueue_guard,MachineExample,MQ3.Init,ContextExample]
+    simp only [ContextExample, MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+      REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, Prod.mk.eta,
+      MachineExample, MQ3.Init, newInitREvent'', newInitREvent, InitREvent.toInitEvent,
+      InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+      InitEventSpec.to_InitEvent]
     apply And.intro
     · exact Nat.lt_of_sub_eq_succ rfl
     · simp
@@ -57,7 +63,11 @@ instance [DecidableEq α] [Repr α]: Repr (MQ3 α ctx) where
 
 def Machine2 := (MQueue.MQ3.Enqueue.action MachineExample ⟨2,1⟩
   (by
-    simp[MQ3.Enqueue,enqueue_guard,MachineExample,MQ3.Init,ContextExample]
+    simp only [ContextExample, MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+      REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, Prod.mk.eta,
+      MachineExample, MQ3.Init, newInitREvent'', newInitREvent, InitREvent.toInitEvent,
+      InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+      InitEventSpec.to_InitEvent]
     apply And.intro
     · exact Nat.lt_of_sub_eq_succ rfl
     · simp
@@ -74,11 +84,11 @@ def Machine3 : MQN ContextExample := {Machine2 with queue := []}
 #check Clocked.Clock.mk
 -- example : ∃ m', DequeueEven.effect Machine2 ()
 --   (by
---     simp[DequeueEven,MQ3.Dequeue,Machine2,MQ3.Enqueue,Functor.map]
+--     simp? [DequeueEven,MQ3.Dequeue,Machine2,MQ3.Enqueue,Functor.map]
 --   )
 --   (true,m'):=
 --   by
---     simp[DequeueEven,MQ3.Dequeue,Machine2,MQ3.Enqueue,Functor.map]
+--     simp? [DequeueEven,MQ3.Dequeue,Machine2,MQ3.Enqueue,Functor.map]
 --     -- m' corresponds to the machine that is obtained after removing the message
 --     -- of Machine2
 --     let m' : MQN ContextExample := {Machine2 with queue := []}
@@ -89,13 +99,21 @@ def Machine3 : MQN ContextExample := {Machine2 with queue := []}
 --     · omega
 #eval DequeueEven.action Machine2 ()
   (by
-    simp[DequeueEven,MQ3.Dequeue,Machine2,MQ3.Enqueue,MQ3.enqueue_action,Functor.map,mapEvent,map_Event,MachineExample,MQ3.Init]
+    simp only [DequeueEven, Functor.map, mapEvent, map_Event, MQ3.Dequeue, newRDetEvent,
+      OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event,
+      OrdinaryRDetEvent.toOrdinaryEvent, Machine2, MQ3.Enqueue, newREvent', newREvent,
+      OrdinaryREvent.toOrdinaryEvent, MQ3.enqueue_action, REventSpec'.toREventSpec,
+      EventSpec'.toEventSpec, ge_iff_le, Prod.mk.eta, MachineExample, MQ3.Init, newInitREvent'',
+      newInitREvent, InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec,
+      InitEventSpec''.toInitEventSpec, InitEventSpec.to_InitEvent, List.orderedInsert_nil,
+      List.cons_ne_self, not_false_eq_true]
   )
 
 
 def Machine4 := (MQueue.MQ3.Enqueue.action Machine3 ⟨3,1⟩
   (by
-    simp[MQ3.Enqueue,enqueue_guard,MachineExample,MQ3.Init,ContextExample]
+    simp only [ContextExample, MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+      REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, Prod.mk.eta]
     apply And.intro
     · exact Nat.lt_of_sub_eq_succ rfl
     · simp
@@ -105,7 +123,12 @@ def Machine4 := (MQueue.MQ3.Enqueue.action Machine3 ⟨3,1⟩
 
 #eval DequeueEven.action Machine4 ()
   (by
-    simp[DequeueEven,MQ3.Dequeue,Machine4,Machine3,MQ3.Enqueue,MQ3.enqueue_action,Functor.map,mapEvent,map_Event,MachineExample,MQ3.Init]
+    simp only [DequeueEven, Functor.map, mapEvent, map_Event, MQ3.Dequeue, newRDetEvent,
+      OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event,
+      OrdinaryRDetEvent.toOrdinaryEvent, Machine4, MQ3.Enqueue, newREvent', newREvent,
+      OrdinaryREvent.toOrdinaryEvent, MQ3.enqueue_action, REventSpec'.toREventSpec,
+      EventSpec'.toEventSpec, ge_iff_le, Prod.mk.eta, Machine3, List.orderedInsert_nil,
+      List.cons_ne_self, not_false_eq_true]
   )
 
 
@@ -119,7 +142,11 @@ def choose_nat : List Nat → Nat :=
 #check EnqueueChoice (ctx := ContextExample) choose_nat
 #eval Prod.snd $ (EnqueueChoice (ctx := ContextExample) choose_nat ).action Machine4 ([1,5,3,2],4)
   (by
-    simp[EnqueueChoice,Profunctor.dimap,MQ3.Enqueue,Machine4,Machine3,ContextExample,MQ3.enqueue_action,MQ3.enqueue_guard]
+    simp only [ContextExample, EnqueueChoice, Profunctor.dimap, MQ3.Enqueue, newREvent', newREvent,
+      OrdinaryREvent.toOrdinaryEvent, MQ3.enqueue_guard, MQ3.enqueue_action,
+      REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, ge_iff_le, id_eq,
+      Machine4, Prod.mk.eta, Machine3, List.orderedInsert_nil, List.length_cons, List.length_nil,
+      zero_add, Nat.reduceLT, true_and]
     apply And.intro (Nat.zero_le 4) (Nat.le_succ 4)
   )
 
@@ -152,7 +179,8 @@ def MQ3.PushForce [DecidableEq α] [Inhabited α]: OrdinaryEvent (MQ3 α ctx) (�
         let omq := (MQ3.Dequeue.action m ()
           (
             by
-              simp[Dequeue]
+              simp only [Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+                EventSpec.to_Event]
               refine List.ne_nil_of_length_pos ?_
               rw[Hpos]
               exact ctx.prop_maxCount
@@ -162,12 +190,14 @@ def MQ3.PushForce [DecidableEq α] [Inhabited α]: OrdinaryEvent (MQ3 α ctx) (�
         let (_,m'') := MQ3.Enqueue.action omq.2 x
           (
             by
-              simp[Enqueue,Dequeue]
+              simp only [Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+                REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, Prod.mk.eta]
               unfold enqueue_guard
               constructor
               ·
                 unfold omq
-                simp[Dequeue]
+                simp only [Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+                  EventSpec.to_Event, List.length_tail]
                 rw[Hpos]
                 refine Nat.sub_one_lt (Nat.pos_iff_ne_zero.mp (ctx.prop_maxCount))
               exact hgrd.2
@@ -177,7 +207,9 @@ def MQ3.PushForce [DecidableEq α] [Inhabited α]: OrdinaryEvent (MQ3 α ctx) (�
         let (_,m') := MQ3.Enqueue.action m x
           (
             by
-              simp[Enqueue,enqueue_guard]
+              simp only [Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+                enqueue_guard, REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event,
+                Prod.mk.eta]
               apply And.intro (Nat.lt_of_le_of_ne hgrd.1 Hneg) hgrd.2
           )
         exact (Option.none, m')
@@ -186,18 +218,20 @@ def MQ3.PushForce [DecidableEq α] [Inhabited α]: OrdinaryEvent (MQ3 α ctx) (�
     by
       by_cases m.queue.length = ctx.maxCount
       case pos Hpos =>
-        simp[Hpos]
+        simp only [Hpos, ↓reduceDIte]
         let omq := MQ3.Dequeue.action m ()
           (
             by
-              simp[Dequeue]
+              simp only [Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+                EventSpec.to_Event]
               refine List.ne_nil_of_length_pos ?_
               rw[Hpos]
               exact ctx.prop_maxCount
           )
         have hdequeue := MQ3.Dequeue.po.safety m () hinv
           (by
-              simp[Dequeue]
+              simp only [Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+                EventSpec.to_Event]
               refine List.ne_nil_of_length_pos ?_
               rw[Hpos]
               exact ctx.prop_maxCount
@@ -206,22 +240,26 @@ def MQ3.PushForce [DecidableEq α] [Inhabited α]: OrdinaryEvent (MQ3 α ctx) (�
           (omq).2 x hdequeue
             (
               by
-                simp[Enqueue,Dequeue]
+                simp only [Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+                  REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event, Prod.mk.eta]
                 unfold enqueue_guard
                 constructor
                 ·
                   unfold omq
-                  simp[Dequeue]
+                  simp only [Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+                    EventSpec.to_Event, List.length_tail]
                   rw[Hpos]
                   refine Nat.sub_one_lt (Nat.pos_iff_ne_zero.mp (ctx.prop_maxCount))
                 exact hgrd.2
             )
       case neg Hneg =>
-        simp[Hneg]
+        simp only [Hneg, ↓reduceDIte]
         exact MQ3.Enqueue.po.safety m x hinv
           (
             by
-              simp[Enqueue,enqueue_guard]
+              simp only [Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+                enqueue_guard, REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event,
+                Prod.mk.eta]
               apply And.intro (Nat.lt_of_le_of_ne hgrd.1 Hneg) hgrd.2
           )
   }
@@ -231,13 +269,85 @@ def MQ3.DequeueEnqueue [DecidableEq α] [Inhabited α] : OrdinaryEvent (MQ3 α c
   Profunctor.dimap (λ x => ((),x)) (λ (x,_) => x) (Arrow.split MQ3.Dequeue.toOrdinaryEvent MQ3.Enqueue.toOrdinaryEvent)
 
 
-def MQ3.PushForce' [DecidableEq α] [Inhabited α] : OrdinaryEvent (MQ3 α ctx) (α × Prio) (Option (α × Prio)) :=
-  let DequeueEnqueue := Profunctor.dimap (λ x => ((),x)) (λ (y,_) => y) (Arrow.split MQ3.Dequeue.toOrdinaryEvent MQ3.Enqueue.toOrdinaryEvent)
+def MQ3.PushForce' [DecidableEq α] [Inhabited α] : OrdinaryEvent (MQ3 α ctx) (α × Prio)
+  (Option (α × Prio)) :=
+  let DequeueEnqueue := Profunctor.dimap (λ x => ((),x)) (λ (y,_) => y)
+    (Arrow.split MQ3.Dequeue.toOrdinaryEvent MQ3.Enqueue.toOrdinaryEvent)
   let pushforce_or_push := ArrowChoice.splitIn DequeueEnqueue MQ3.Enqueue.toOrdinaryEvent
-  let decide_from_machine := (λ (mq : (MQ3 α ctx)) x => if mq.queue.length = ctx.maxCount then Sum.inl x else Sum.inr x )
+  let decide_from_machine :=
+    (λ (mq : (MQ3 α ctx)) x => if mq.queue.length = ctx.maxCount then Sum.inl x else Sum.inr x )
 
   (λ x => match x with |.inl l => Option.some l | .inr _ => Option.none)
   <$> (OrdinaryEvent.arrM decide_from_machine (>>>) pushforce_or_push)
+
+
+-- conditions for which, MQ3.PushForce' guard is true.
+theorem MQ3.PushForce'_grd [DecidableEq α] [Inhabited α] : ∀ x : α × Prio, ∀ m : MQ3 α ctx,
+  ctx.minPrio ≤ x.2 ∧ x.2 ≤ ctx.maxPrio →
+  Machine.invariant m → PushForce'.to_Event.guard m x := by
+  intros x m hprio hinv
+  simp only [MQ3.PushForce']
+  simp only [ArrowChoice.splitIn,alt_Event]
+
+  simp only [Functor.map,mapEvent,map_Event,Profunctor.dimap,OrdinaryEvent.arrM,_Event.arrM,
+    Category.rcomp,Category.comp]
+  simp only [OrdinaryRDetEvent.toOrdinaryEvent, OrdinaryREvent.toOrdinaryEvent, forall_const,
+    true_and]
+  by_cases  m.queue.length = ctx.maxCount
+  case pos Hpos =>
+    simp only [Hpos]
+    simp only [↓reduceIte]
+    simp only [Arrow.split,Dequeue]
+    simp only [newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event]
+    constructor
+    · simp only [Machine.invariant] at hinv
+      refine List.ne_nil_of_length_pos ?_
+      rw[Hpos]
+      exact ctx.prop_maxCount
+    · intro hgrd_dequeue
+      have h : m.queue.tail.length = m.queue.length -1 := List.length_tail
+      simp only [Enqueue,newREvent',newREvent,REventSpec'.toREventSpec]
+      simp only [EventSpec.to_Event, EventSpec'.toEventSpec,enqueue_guard]
+      constructor
+      · rw[h,Hpos]
+        refine Nat.sub_one_lt (Nat.ne_zero_iff_zero_lt.mpr ctx.prop_maxCount)
+      · simp only [Machine.invariant] at hinv
+        assumption
+  case neg Hneg =>
+    simp only [Hneg,reduceIte]
+    simp only [Enqueue,newREvent',newREvent,REventSpec'.toREventSpec]
+    simp only [EventSpec.to_Event, EventSpec'.toEventSpec]
+    simp only [enqueue_guard]
+    simp only [Machine.invariant] at hinv
+    refine And.intro ?_ hprio
+    refine Nat.lt_of_le_of_ne hinv.1 Hneg
+
+  -- simp only [MQ3.PushForce', Category.rcomp, Category.comp, OrdinaryRDetEvent.toOrdinaryEvent,
+  --       OrdinaryREvent.toOrdinaryEvent]
+  -- simp only [OrdinaryEvent.arrM, _Event.arrM, newRDetEvent,
+  --       OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event, MQ3.Enqueue, newREvent',
+  --       newREvent, OrdinaryREvent.toOrdinaryEvent, REventSpec'.toREventSpec, EventSpec'.toEventSpec,
+  --       Arrow.split, ArrowChoice.splitIn, alt_Event]
+  -- simp only [Functor.map, mapEvent, map_Event, Profunctor.dimap, forall_const, true_and]
+  -- simp only [enqueue_guard]
+
+
+def MQ3.PushForce₃  [DecidableEq α] [Inhabited α] : OrdinaryEvent (MQ3 α ctx) (α × Prio)
+  (Option (α × Prio)) := {
+    guard m x := ctx.minPrio ≤ x.2 ∧ x.2 ≤ ctx.maxPrio ∧ Machine.invariant m
+    action m x hgrd := MQ3.PushForce'.action m x (MQ3.PushForce'_grd x m ⟨hgrd.1,hgrd.2.1⟩ hgrd.2.2)
+    po := {
+      safety m x := by
+
+        intro hinv
+        have hsafe := MQ3.PushForce'.po.safety m x hinv
+        intro hgrd
+        simp only at hgrd
+        simp only
+        have hgrd' := MQ3.PushForce'_grd x m ⟨hgrd.1,hgrd.2.1⟩ hgrd.2.2
+        exact hsafe hgrd'
+    }
+  }
 
 
 def ctx_ex : MQContext :=
@@ -250,13 +360,19 @@ def ctx_ex : MQContext :=
   }
 
 def MExample : MQ3 Nat ctx_ex :=
-  (MQ3.Init.to_InitEvent.init () (by simp[MQ3.Init])).2
+  (MQ3.Init.to_InitEvent.init () (by simp only [MQ3.Init, newInitREvent'', newInitREvent,
+    InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+    InitEventSpec.to_InitEvent])).2
 
 def MExample' : MQ3 Nat ctx_ex :=
   (MQ3.Enqueue.action MExample (3,4)
   (
     by
-      simp[ctx_ex,MExample,MQ3.Init,MQ3.Enqueue,MQ3.enqueue_guard]
+      simp only [ctx_ex, MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+        MQ3.enqueue_guard, REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event,
+        Prod.mk.eta, MExample, MQ3.Init, newInitREvent'', newInitREvent, InitREvent.toInitEvent,
+        InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+        InitEventSpec.to_InitEvent, List.length_nil, Nat.zero_lt_succ, true_and]
       constructor
       repeat exact right_eq_inf.mp rfl
   )).2
@@ -265,7 +381,12 @@ def MExample'' : MQ3 Nat ctx_ex :=
   (MQ3.Enqueue.action MExample' (4,1)
   (
     by
-      simp[ctx_ex,MExample,MExample',MQ3.Init,MQ3.Enqueue,MQ3.enqueue_guard,MQ3.enqueue_action]
+      simp only [ctx_ex, MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+        MQ3.enqueue_guard, MQ3.enqueue_action, REventSpec'.toREventSpec, EventSpec'.toEventSpec,
+        EventSpec.to_Event, ge_iff_le, Prod.mk.eta, MExample', MExample, MQ3.Init, newInitREvent'',
+        newInitREvent, InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec,
+        InitEventSpec''.toInitEventSpec, InitEventSpec.to_InitEvent, List.orderedInsert_nil,
+        List.length_cons, List.length_nil, zero_add, Nat.lt_add_one, true_and]
       constructor
       repeat exact right_eq_inf.mp rfl
   )).2
@@ -278,41 +399,62 @@ def MExample'' : MQ3 Nat ctx_ex :=
 #eval (MQ3.DequeueEnqueue.action MExample'' ((2,2))
   (
     by
-      simp[ctx_ex,MExample,MExample',MExample'',MQ3.Init]
-      simp[MQ3.DequeueEnqueue,Arrow.split]
-      simp[MQ3.Enqueue,MQ3.enqueue_guard,MQ3.enqueue_action]
-      simp[MQ3.Dequeue]
+      simp only [ctx_ex, MExample'', MExample', MExample, MQ3.Init, newInitREvent'', newInitREvent,
+        InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+        InitEventSpec.to_InitEvent]
+      simp only [MQ3.DequeueEnqueue, Arrow.split, OrdinaryRDetEvent.toOrdinaryEvent,
+        OrdinaryREvent.toOrdinaryEvent]
+      simp only [MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+        MQ3.enqueue_guard, MQ3.enqueue_action, REventSpec'.toREventSpec, EventSpec'.toEventSpec,
+        EventSpec.to_Event, ge_iff_le, Prod.mk.eta, List.orderedInsert_nil, List.orderedInsert_cons]
+      simp only [MQ3.Dequeue, newRDetEvent, OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq,
+        EventSpec.to_Event]
       constructor
       · by_cases  ({ payload := 3, timestamp := 0, prio := 4 } : Message Nat) ≤ ({ payload := 4, timestamp := 0 + 1, prio := 1 } : Message Nat)
         case pos Hpos =>
-          simp[Hpos]
+          simp only [Hpos, ↓reduceIte, reduceCtorEq, not_false_eq_true]
         case neg Hneg =>
-          simp[Hneg]
+          simp only [Hneg, ↓reduceIte, reduceCtorEq, not_false_eq_true]
       · by_cases  ({ payload := 3, timestamp := 0, prio := 4 } : Message Nat) ≤ ({ payload := 4, timestamp := 0 + 1, prio := 1 } : Message Nat)
         case pos Hpos =>
-          simp[Hpos]
+          simp only [Hpos, ↓reduceIte, reduceCtorEq, not_false_eq_true, List.tail_cons,
+            List.length_cons, List.length_nil, zero_add, Nat.lt_add_one, true_and, forall_const]
           apply And.intro (right_eq_inf.mp rfl) (right_eq_inf.mp rfl)
         case neg Hneg =>
-          simp[Hneg]
+          simp only [Hneg, ↓reduceIte, reduceCtorEq, not_false_eq_true, List.tail_cons,
+            List.length_cons, List.length_nil, zero_add, Nat.lt_add_one, true_and, forall_const]
           apply And.intro (right_eq_inf.mp rfl) (right_eq_inf.mp rfl)
   )).2.queue
 
 #eval! (MQ3.PushForce'.action MExample'' (2,2)
   (
     by
-      simp[MQ3.PushForce']
-      simp[OrdinaryEvent.arrM,_Event.arrM,ArrowChoice.splitIn,alt_Event,MQ3.DequeueEnqueue,Arrow.split,MQ3.Enqueue,MQ3.Dequeue]
-      simp[Profunctor.dimap,Functor.map,mapEvent,map_Event]
-      simp[MExample'',MExample',MExample,MQ3.Enqueue,MQ3.Init,MQ3.enqueue_action]
-      simp[MQ3.enqueue_guard]
-      simp[ctx_ex]
+      simp only [MQ3.PushForce', Category.rcomp, Category.comp, OrdinaryRDetEvent.toOrdinaryEvent,
+        OrdinaryREvent.toOrdinaryEvent]
+      simp only [OrdinaryEvent.arrM, _Event.arrM, MQ3.Dequeue, newRDetEvent,
+        OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event, MQ3.Enqueue, newREvent',
+        newREvent, OrdinaryREvent.toOrdinaryEvent, REventSpec'.toREventSpec, EventSpec'.toEventSpec,
+        Arrow.split, ArrowChoice.splitIn, alt_Event]
+      simp only [Functor.map, mapEvent, map_Event, Profunctor.dimap, forall_const, true_and]
+      simp only [MExample'', MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+        MQ3.enqueue_action, REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event,
+        ge_iff_le, Prod.mk.eta, MExample', MExample, MQ3.Init, newInitREvent'', newInitREvent,
+        InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+        InitEventSpec.to_InitEvent, List.orderedInsert_nil, List.orderedInsert_cons]
+      simp only [MQ3.enqueue_guard, List.length_tail]
+      simp only [ctx_ex]
       have Hneg : ¬ ({ payload := 3, timestamp := 0, prio := 4 } ≤ ({ payload := 4, timestamp := 0 + 1, prio := 1 } : Message ℕ)) :=
         by
-          simp[instLEMessage]
-          simp[instLTMessage]
-          simp[Message.sig]
-          exact max_eq_left_iff.mp rfl
-      simp[Hneg]
+          simp only [LE.le,LT.lt,Message.sig]
+          intro hf
+          cases hf
+          case inl hl => simp only [Nat.lt_eq] at hl ; contradiction
+          case inr hr =>
+            simp only [Message.mk.injEq, Message0.mk.injEq, Nat.reduceEqDiff, false_and] at hr
+
+      simp only [Hneg, ↓reduceIte, List.length_cons, List.length_nil, zero_add, Nat.reduceAdd,
+        reduceCtorEq, not_false_eq_true, Nat.add_one_sub_one, Nat.lt_add_one, true_and,
+        forall_const]
       exact And.intro (right_eq_inf.mp rfl) (right_eq_inf.mp rfl)
   )
   ).2.queue
@@ -320,19 +462,32 @@ def MExample'' : MQ3 Nat ctx_ex :=
 #eval! (MQ3.PushForce'.action MExample'' (2,2)
 (
     by
-      simp[MQ3.PushForce']
-      simp[OrdinaryEvent.arrM,_Event.arrM,ArrowChoice.splitIn,alt_Event,MQ3.DequeueEnqueue,Arrow.split,MQ3.Enqueue,MQ3.Dequeue]
-      simp[Profunctor.dimap,Functor.map,mapEvent,map_Event]
-      simp[MExample'',MExample',MExample,MQ3.Enqueue,MQ3.Init,MQ3.enqueue_action]
-      simp[MQ3.enqueue_guard]
-      simp[ctx_ex]
+      simp only [MQ3.PushForce', Category.rcomp, Category.comp, OrdinaryRDetEvent.toOrdinaryEvent,
+        OrdinaryREvent.toOrdinaryEvent]
+      simp only [OrdinaryEvent.arrM, _Event.arrM, MQ3.Dequeue, newRDetEvent,
+        OrdinaryRNDEvent.toOrdinaryNDEvent, ne_eq, EventSpec.to_Event, MQ3.Enqueue, newREvent',
+        newREvent, OrdinaryREvent.toOrdinaryEvent, REventSpec'.toREventSpec, EventSpec'.toEventSpec,
+        Arrow.split, ArrowChoice.splitIn, alt_Event]
+      simp only [Functor.map, mapEvent, map_Event, Profunctor.dimap, forall_const, true_and]
+      simp only [MExample'', MQ3.Enqueue, newREvent', newREvent, OrdinaryREvent.toOrdinaryEvent,
+        MQ3.enqueue_action, REventSpec'.toREventSpec, EventSpec'.toEventSpec, EventSpec.to_Event,
+        ge_iff_le, Prod.mk.eta, MExample', MExample, MQ3.Init, newInitREvent'', newInitREvent,
+        InitREvent.toInitEvent, InitREventSpec''.toInitREventSpec, InitEventSpec''.toInitEventSpec,
+        InitEventSpec.to_InitEvent, List.orderedInsert_nil, List.orderedInsert_cons]
+      simp only [MQ3.enqueue_guard, List.length_tail]
+      simp only [ctx_ex]
       have Hneg : ¬ ({ payload := 3, timestamp := 0, prio := 4 } ≤ ({ payload := 4, timestamp := 0 + 1, prio := 1 } : Message ℕ)) :=
         by
-          simp[instLEMessage]
-          simp[instLTMessage]
-          simp[Message.sig]
-          exact max_eq_left_iff.mp rfl
-      simp[Hneg]
+          simp only [LE.le,LT.lt,Message.sig]
+          intro hf
+          cases hf
+          case inl hl => simp only [Nat.lt_eq] at hl ; contradiction
+          case inr hr =>
+            simp only [Message.mk.injEq, Message0.mk.injEq, Nat.reduceEqDiff, false_and] at hr
+
+      simp only [Hneg, ↓reduceIte, List.length_cons, List.length_nil, zero_add, Nat.reduceAdd,
+        reduceCtorEq, not_false_eq_true, Nat.add_one_sub_one, Nat.lt_add_one, true_and,
+        forall_const]
       exact And.intro (right_eq_inf.mp rfl) (right_eq_inf.mp rfl)
   )).1
 
