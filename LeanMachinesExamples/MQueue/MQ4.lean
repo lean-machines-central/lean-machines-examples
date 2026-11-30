@@ -5,9 +5,12 @@ import LeanMachines.Refinement.Strong.Abstract
 
 
 /-
-
+  Danël =>
   ** ATTENTION ** LA REPR DES LISTES TRIÉES A CHANGÉ ????
 -/
+-- Frédéric => ET BIEN OUI, IL FAUT S'AMUSER UN PEU ;-)
+-- (excuse our french ;-) ) )
+
 namespace MQueue
 
 open Clocked
